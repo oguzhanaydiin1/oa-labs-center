@@ -143,7 +143,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         final pages = IndexedStack(index: _tab, children: [
           HomePage(state: _state, account: _acc, wide: wide, onDiscover: () => _go(_discover)),
           DiscoverPage(state: _state, account: _acc, wide: wide),
-          NewsPage(state: _state, account: _acc, wide: wide),
+          NewsPage(state: _state, account: _acc, wide: wide, visible: _tab == 2),
           DevicesPage(state: _state, account: _acc, wide: wide, onSignIn: () => _go(_account)),
           SupportPage(account: _acc, wide: wide),
           AccountPage(account: _acc, wide: wide, onSettingsChanged: () => _refresh(force: true)),

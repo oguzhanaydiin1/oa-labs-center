@@ -122,11 +122,20 @@ class Desktop extends ChangeNotifier with WindowListener, TrayListener {
   }
 
   /// Güncellemeleri denetler; yenileri bildirir ya da (ayar açıksa) kurar.
-  Future<void> check({bool force = true}) async {
+  /// [manual]: tepsiden istendi; güncelleme yoksa da sonucu bildir.
+  Future<void> check({bool force = true, bool manual = false}) async {
     final s = _state;
     if (s == null) return;
     await s.refresh(force: force);
     await afterCheck();
+    if (!manual) return;
+    final n = s.updates.length + (s.selfUpdate ? 1 : 0);
+    if (s.checkFailed) {
+      await _notify(t('Güncellemeler denetlenemedi'),
+          t('Sürüm bilgisi alınamadı. İnternet bağlantını kontrol edip biraz sonra tekrar dene.'), always: true);
+    } else if (n == 0) {
+      await _notify('OA Labs Center', t('Hepsi güncel.'), always: true);
+    }
   }
 
   /// Denetimden sonra: yeni duyuruları ve daha önce bildirilmemiş güncellemeleri bildir ya da kur.
@@ -291,7 +300,7 @@ class Desktop extends ChangeNotifier with WindowListener, TrayListener {
       case 'show':
         show();
       case 'check':
-        check();
+        check(manual: true);
       case 'exit':
         // Menü kapanıp Windows fareyi bırakana kadar bekle, sonra kapat.
         Future<void>.delayed(const Duration(milliseconds: 250), quit);

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'catalog.dart';
 import 'version.dart';
@@ -45,15 +46,20 @@ class _Hit {
   final List<Release> list;
 }
 
-/// GitHub'daki sürümlere bakar. Sonuç 10 dakika bellekte tutulur
-/// (GitHub, girişsiz isteklere saatte 60 istek sınırı koyar).
+/// Sürüm listeleri. Önce OA sunucusundan (api.oalabs.dev, önbellekli) alınır; GitHub'ın girişsiz
+/// isteklere koyduğu saatte 60 istek sınırına takılmamak için. Sunucuya ulaşılamazsa doğrudan
+/// GitHub denenir; o da olmazsa son okunan liste (cihazda saklı) kullanılır.
+/// Sonuç 10 dakika bellekte tutulur.
 class Releases {
   Releases._();
   static final _cache = <String, _Hit>{};
   static final _inFlight = <String, Future<List<Release>>>{};
 
+  /// Son denemede hiçbir kaynaktan taze liste alınamayan uygulamalar.
+  static final failed = <String>{};
+
   /// Uygulamanın son sürümleri (en yeni önce). Ağ yoksa son okunan, o da yoksa boş.
-  /// Aynı anda gelen istekler tek GitHub isteğinde birleşir.
+  /// Aynı anda gelen istekler tek istekte birleşir.
   static Future<List<Release>> list(OAApp app, {bool force = false}) {
     final repo = app.repo;
     if (repo == null) return Future.value(const []);
@@ -62,15 +68,40 @@ class Releases {
     return _inFlight[app.id] ??= _fetch(app, repo, hit).whenComplete(() => _inFlight.remove(app.id));
   }
 
-  static Future<List<Release>> _fetch(OAApp app, String repo, _Hit? hit) async {
+  static Future<String?> _get(Uri uri) async {
     try {
-      final r = await http.get(Uri.parse('https://api.github.com/repos/$repo/releases?per_page=12'), headers: {
+      final r = await http.get(uri, headers: {
         'Accept': 'application/vnd.github+json',
         'User-Agent': 'OALabsCenter/$appVersion',
       }).timeout(const Duration(seconds: 12));
-      if (r.statusCode != 200) return hit?.list ?? const [];
-      final data = jsonDecode(utf8.decode(r.bodyBytes));
-      if (data is! List) return hit?.list ?? const [];
+      if (r.statusCode != 200) return null;
+      return utf8.decode(r.bodyBytes);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<List<Release>> _fetch(OAApp app, String repo, _Hit? hit) async {
+    final body = await _get(Uri.parse('https://api.oalabs.dev/v1/releases?repo=${Uri.encodeQueryComponent(repo)}')) ??
+        await _get(Uri.parse('https://api.github.com/repos/$repo/releases?per_page=12'));
+    final parsed = body == null ? null : _parse(body);
+    if (parsed != null) {
+      failed.remove(app.id);
+      _cache[app.id] = _Hit(DateTime.now(), parsed);
+      _save(app.id, body!);
+      return parsed;
+    }
+    failed.add(app.id);
+    if (hit != null) return hit.list;
+    final saved = await _load(app.id);
+    if (saved != null) _cache[app.id] = _Hit(DateTime.now().subtract(const Duration(minutes: 9)), saved);
+    return saved ?? const [];
+  }
+
+  static List<Release>? _parse(String body) {
+    try {
+      final data = jsonDecode(body);
+      if (data is! List) return null;
       final out = <Release>[];
       for (final rel in data.whereType<Map>()) {
         if (rel['draft'] == true) continue;
@@ -88,10 +119,26 @@ class Releases {
           url: (rel['html_url'] ?? '').toString(),
         ));
       }
-      _cache[app.id] = _Hit(DateTime.now(), out);
       return out;
     } catch (_) {
-      return hit?.list ?? const [];
+      return null;
+    }
+  }
+
+  static Future<void> _save(String id, String body) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString('releases_$id', body);
+    } catch (_) {}
+  }
+
+  static Future<List<Release>?> _load(String id) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final s = p.getString('releases_$id');
+      return s == null ? null : _parse(s);
+    } catch (_) {
+      return null;
     }
   }
 

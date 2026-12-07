@@ -27,9 +27,10 @@ class HomePage extends StatelessWidget {
     return PageFrame(wide: wide, children: [
       PageTitle(
         t('Uygulamaların'),
+        lead: _checkLine(state),
         trailing: OAButton(
           state.checking ? t('Denetleniyor…') : t('Güncellemeleri denetle'),
-          onPressed: state.checking ? null : () => state.refresh(force: true),
+          onPressed: state.checking ? null : () => checkNow(context, state),
         ),
       ),
       for (final a in state.visibleAnnouncements) _AnnouncementCard(state: state, item: a),
@@ -49,6 +50,30 @@ class HomePage extends StatelessWidget {
         ),
     ]);
   }
+}
+
+/// Son denetimin sonucu, başlığın altında.
+String? _checkLine(CenterState s) {
+  final at = s.lastCheck;
+  if (at == null || s.checking) return null;
+  final hm = '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+  if (s.checkFailed) return t('Son denetim {hm}: bazı uygulamaların sürüm bilgisi alınamadı.').replaceAll('{hm}', hm);
+  return t('Son denetim {hm}').replaceAll('{hm}', hm);
+}
+
+/// "Güncellemeleri denetle": denetler ve sonucu kısa bir mesajla söyler.
+Future<void> checkNow(BuildContext context, CenterState state) async {
+  await state.refresh(force: true);
+  if (!context.mounted) return;
+  final n = state.updates.length + (state.selfUpdate ? 1 : 0);
+  final msg = state.checkFailed
+      ? t('Sürüm bilgisi alınamadı. İnternet bağlantını kontrol edip biraz sonra tekrar dene.')
+      : n == 0
+          ? t('Hepsi güncel.')
+          : t('{n} güncelleme var.').replaceAll('{n}', '$n');
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(msg)));
 }
 
 class _AnnouncementCard extends StatelessWidget {

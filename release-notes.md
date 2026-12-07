@@ -1,5 +1,12 @@
 # Sürüm notları
 
+## 0.4.2
+
+- Güncelleme denetimi ve Yenilikler artık sürüm bilgisini OA sunucusundan alıyor. GitHub'ın saatlik istek sınırına takılınca güncellemeler görünmüyor, Yenilikler boş kalıyordu.
+- "Güncellemeleri denetle" sonucu söylüyor: hepsi güncel, kaç güncelleme var ya da bilgi alınamadı. Başlığın altında son denetim saati görünüyor.
+- Bağlantı yokken son bilinen sürüm bilgileri ve sürüm notları gösteriliyor.
+- Yenilikler sekmesine geçince liste boşsa ya da eskidiyse kendiliğinden yeniden yükleniyor; "Tekrar dene" düğmesi eklendi.
+
 ## 0.4.1
 
 - Destek → Uygulama hakkında: "Bir kahve ısmarla" düğmesi (Buy Me a Coffee)

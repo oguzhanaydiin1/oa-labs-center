@@ -219,4 +219,11 @@ const enStrings = <String, String>{
   'geliştirme': 'development',
   'OA Labs uygulamaları ücretsiz ve reklamsız. Beğendiysen bir kahve ısmarlayarak devam etmemize yardım edebilirsin.': 'OA Labs apps are free and ad-free. If you like them, you can help us keep going by buying us a coffee.',
   'Bir kahve ısmarla': 'Buy us a coffee',
+  'Tekrar dene': 'Try again',
+  'Son denetim {hm}': 'Last checked {hm}',
+  'Son denetim {hm}: bazı uygulamaların sürüm bilgisi alınamadı.': 'Last checked {hm}: couldn\'t get version info for some apps.',
+  'Sürüm bilgisi alınamadı. İnternet bağlantını kontrol edip biraz sonra tekrar dene.': 'Couldn\'t get version info. Check your connection and try again in a bit.',
+  'Hepsi güncel.': 'Everything is up to date.',
+  '{n} güncelleme var.': '{n} updates available.',
+  'Güncellemeler denetlenemedi': 'Couldn\'t check for updates',
 };

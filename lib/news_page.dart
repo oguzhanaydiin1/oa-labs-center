@@ -9,10 +9,13 @@ import 'widgets.dart';
 
 /// Yenilikler: bütün OA uygulamalarının sürüm notları tek akışta.
 class NewsPage extends StatefulWidget {
-  const NewsPage({super.key, required this.state, required this.account, required this.wide});
+  const NewsPage({super.key, required this.state, required this.account, required this.wide, this.visible = true});
   final CenterState state;
   final OAAccount account;
   final bool wide;
+
+  /// Sekme ekranda mı? (Sayfalar IndexedStack'te açılışta birlikte kurulur.)
+  final bool visible;
 
   @override
   State<NewsPage> createState() => _NewsPageState();
@@ -20,23 +23,40 @@ class NewsPage extends StatefulWidget {
 
 class _NewsPageState extends State<NewsPage> {
   List<NewsItem>? _items;
+  DateTime? _at;
   bool _loading = false;
   String _filter = 'hepsi';
 
   @override
   void initState() {
     super.initState();
-    // Açılıştaki denetimle aynı anda başlarsa GitHub istekleri birleşir (Releases.list).
+    // Açılıştaki denetimle aynı anda başlarsa istekler birleşir (Releases.list).
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
+  @override
+  void didUpdateWidget(NewsPage old) {
+    super.didUpdateWidget(old);
+    // Sekmeye geçince liste boşsa ya da eskidiyse yeniden yükle (açılışta ağ yoksa boş kalıyordu).
+    if (widget.visible && !old.visible) {
+      final stale = _at == null || DateTime.now().difference(_at!) > const Duration(minutes: 10);
+      if ((_items?.isEmpty ?? true) || stale) WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    }
+  }
+
   Future<void> _load({bool force = false}) async {
-    if (_loading) return;
+    if (_loading || !mounted) return;
     setState(() => _loading = true);
-    final items = await widget.state.news(force: force);
+    List<NewsItem> items;
+    try {
+      items = await widget.state.news(force: force).timeout(const Duration(seconds: 30));
+    } catch (_) {
+      items = _items ?? const [];
+    }
     if (!mounted) return;
     setState(() {
       _items = items;
+      _at = DateTime.now();
       _loading = false;
     });
   }
@@ -59,10 +79,16 @@ class _NewsPageState extends State<NewsPage> {
             _chip('hepsi', t('Hepsi')),
             for (final id in ids) _chip(id, widget.state.byId(id)?.name ?? id),
           ]),
-        if (all == null)
+        if (all == null || (all.isEmpty && _loading))
           const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
         else if (list.isEmpty)
-          OACard(child: Text(t('Sürüm notları alınamadı. İnternet bağlantını kontrol edip yenile.'), style: oaBody(15, color: OA.text2)))
+          OACard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t('Sürüm notları alınamadı. İnternet bağlantını kontrol edip yenile.'), style: oaBody(15, color: OA.text2)),
+              const SizedBox(height: 12),
+              OAButton(t('Tekrar dene'), onPressed: () => _load(force: true)),
+            ]),
+          )
         else
           for (final n in list) _NewsCard(item: n, state: widget.state, account: widget.account),
       ]),

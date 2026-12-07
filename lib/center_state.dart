@@ -84,6 +84,12 @@ class CenterState extends ChangeNotifier {
   List<OAApp> get others => apps.where((a) => a.soon || (!a.onThisPlatform && !isInstalled(a))).toList();
 
   /// Açılışta ve "Güncellemeleri denetle" ile: katalog, kurulu sürümler, en yeni sürümler, duyurular.
+  /// Son denetimin zamanı ve sonucu (Ana sayfada gösterilir).
+  DateTime? lastCheck;
+
+  /// Son denetimde sürüm bilgisi alınamayan oldu mu (ağ yok ya da sunucu yanıt vermedi)?
+  bool checkFailed = false;
+
   Future<void> refresh({bool force = false}) async {
     if (checking) return;
     checking = true;
@@ -91,8 +97,12 @@ class CenterState extends ChangeNotifier {
     try {
       // Bir istek takılsa bile "Denetleniyor…" sonsuza kadar kalmasın.
       await _check(force).timeout(const Duration(seconds: 45));
+      checkFailed = _all.any((a) => !a.soon && a.onThisPlatform && Releases.failed.contains(a.id));
+      lastCheck = DateTime.now();
     } catch (_) {
       // Ağ ya da kayıt okunamadıysa eldeki bilgi gösterilmeye devam eder.
+      checkFailed = true;
+      lastCheck = DateTime.now();
     } finally {
       loading = false;
       checking = false;
@@ -120,8 +130,8 @@ class CenterState extends ChangeNotifier {
           final r = await Releases.latest(a, force: force, beta: beta);
           if (r != null) {
             latest[a.id] = r;
-          } else {
-            latest.remove(a.id);
+          } else if (!Releases.failed.contains(a.id)) {
+            latest.remove(a.id); // gerçekten bu platform için dosya yok; ağ hatasında eldeki bilgi kalır
           }
         }),
         () async {
