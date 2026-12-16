@@ -5,6 +5,7 @@ import 'app_page.dart';
 import 'center_state.dart';
 import 'i18n.dart';
 import 'oa_theme.dart';
+import 'releases.dart';
 import 'widgets.dart';
 
 /// Yenilikler: bütün OA uygulamalarının sürüm notları tek akışta.
@@ -85,6 +86,10 @@ class _NewsPageState extends State<NewsPage> {
           OACard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(t('Sürüm notları alınamadı. İnternet bağlantını kontrol edip yenile.'), style: oaBody(15, color: OA.text2)),
+              if (Releases.lastError.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(Releases.lastError, style: oaBody(13, color: OA.muted)),
+              ],
               const SizedBox(height: 12),
               OAButton(t('Tekrar dene'), onPressed: () => _load(force: true)),
             ]),
