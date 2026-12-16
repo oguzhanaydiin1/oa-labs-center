@@ -12,6 +12,7 @@ import 'i18n.dart';
 import 'installed.dart';
 import 'installer.dart';
 import 'kapat.dart';
+import 'piti_link.dart';
 import 'releases.dart';
 import 'settings.dart';
 import 'version.dart';
@@ -90,6 +91,19 @@ class CenterState extends ChangeNotifier {
   /// Son denetimde sürüm bilgisi alınamayan oldu mu (ağ yok ya da sunucu yanıt vermedi)?
   bool checkFailed = false;
 
+  final _pitiyeSoylenen = <String>{};
+
+  /// Windows'ta Pıtı açıksa yeni sürümleri ona da söyletir (her sürüm için bir kez).
+  void _pitiyeGuncellemeSoyle() {
+    if (!Platform.isWindows) return;
+    for (final a in updates) {
+      final v = latest[a.id]?.version ?? '';
+      if (_pitiyeSoylenen.add('${a.id}|$v')) {
+        PitiLink.send('update', text: t('{ad} için yeni sürüm var ({v})', {'ad': a.name, 'v': v}), source: 'Center');
+      }
+    }
+  }
+
   Future<void> refresh({bool force = false}) async {
     if (checking) return;
     checking = true;
@@ -99,6 +113,7 @@ class CenterState extends ChangeNotifier {
       await _check(force).timeout(const Duration(seconds: 45));
       checkFailed = _all.any((a) => !a.soon && a.onThisPlatform && Releases.failed.contains(a.id));
       lastCheck = DateTime.now();
+      _pitiyeGuncellemeSoyle();
     } catch (_) {
       // Ağ ya da kayıt okunamadıysa eldeki bilgi gösterilmeye devam eder.
       checkFailed = true;

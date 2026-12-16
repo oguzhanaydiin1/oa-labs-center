@@ -226,4 +226,5 @@ const enStrings = <String, String>{
   'Hepsi güncel.': 'Everything is up to date.',
   '{n} güncelleme var.': '{n} updates available.',
   'Güncellemeler denetlenemedi': 'Couldn\'t check for updates',
+  '{ad} için yeni sürüm var ({v})': 'New version of {ad} available ({v})',
 };

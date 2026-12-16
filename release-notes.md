@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## 0.4.3
+
+- Pıtı bağlantısı: Windows'ta Pıtı (OA Labs masaüstü yol arkadaşı) açıksa yeni uygulama sürümlerini o da haber verir. Pıtı kapalıysa hiçbir şey değişmez.
+
 ## 0.4.2
 
 - Güncelleme denetimi ve Yenilikler artık sürüm bilgisini OA sunucusundan alıyor. GitHub'ın saatlik istek sınırına takılınca güncellemeler görünmüyor, Yenilikler boş kalıyordu.
