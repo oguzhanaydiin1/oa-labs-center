@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## 0.4.4
+
+- Güncellemeler: "Güncellemeleri denetle" ve Yenilikler'deki Yenile düğmesi artık önce GitHub'a bakar. OA sunucusunun önbelleği eski kalsa bile yeni sürümler görünür.
+- Yenilikler açılmazsa ekranda nedeni (hangi adres, hangi hata) küçük bir satırla yazılır.
+
 ## 0.4.3
 
 - Pıtı bağlantısı: Windows'ta Pıtı (OA Labs masaüstü yol arkadaşı) açıksa yeni uygulama sürümlerini o da haber verir. Pıtı kapalıysa hiçbir şey değişmez.

@@ -65,8 +65,11 @@ class Releases {
     if (repo == null) return Future.value(const []);
     final hit = _cache[app.id];
     if (!force && hit != null && DateTime.now().difference(hit.at) < const Duration(minutes: 10)) return Future.value(hit.list);
-    return _inFlight[app.id] ??= _fetch(app, repo, hit).whenComplete(() => _inFlight.remove(app.id));
+    return _inFlight[app.id] ??= _fetch(app, repo, hit, force).whenComplete(() => _inFlight.remove(app.id));
   }
+
+  /// Son hatanın kısa açıklaması (boş ekranda gösterilir).
+  static String lastError = '';
 
   static Future<String?> _get(Uri uri) async {
     try {
@@ -74,17 +77,36 @@ class Releases {
         'Accept': 'application/vnd.github+json',
         'User-Agent': 'OALabsCenter/$appVersion',
       }).timeout(const Duration(seconds: 12));
-      if (r.statusCode != 200) return null;
+      if (r.statusCode != 200) {
+        lastError = '${uri.host} → ${r.statusCode}';
+        return null;
+      }
       return utf8.decode(r.bodyBytes);
-    } catch (_) {
+    } catch (e) {
+      lastError = '${uri.host}: ${e.toString().split('\n').first}';
       return null;
     }
   }
 
-  static Future<List<Release>> _fetch(OAApp app, String repo, _Hit? hit) async {
-    final body = await _get(Uri.parse('https://api.oalabs.dev/v1/releases?repo=${Uri.encodeQueryComponent(repo)}')) ??
-        await _get(Uri.parse('https://api.github.com/repos/$repo/releases?per_page=12'));
-    final parsed = body == null ? null : _parse(body);
+  static Future<List<Release>> _fetch(OAApp app, String repo, _Hit? hit, bool force) async {
+    final server = Uri.parse('https://api.oalabs.dev/v1/releases?repo=${Uri.encodeQueryComponent(repo)}');
+    final github = Uri.parse('https://api.github.com/repos/$repo/releases?per_page=12');
+    // Elle yenilemede önce GitHub'a bakılır: sunucunun önbelleği eski kalabiliyor.
+    // Normal denetimde sunucu önce gelir (GitHub'ın saatlik istek sınırına takılmamak için).
+    // Biri açılmazsa ya da okunamazsa öbürü denenir.
+    final order = force ? [github, server] : [server, github];
+    String? body;
+    List<Release>? parsed;
+    for (final u in order) {
+      final b = await _get(u);
+      final p = b == null ? null : _parse(b);
+      if (p != null) {
+        body = b;
+        parsed = p;
+        break;
+      }
+      if (b != null) lastError = '${u.host}: liste okunamadı';
+    }
     if (parsed != null) {
       failed.remove(app.id);
       _cache[app.id] = _Hit(DateTime.now(), parsed);
